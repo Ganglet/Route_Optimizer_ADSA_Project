@@ -1,0 +1,208 @@
+# Real-Time Route Optimization System - Project Report
+
+Course: Advanced Data Structures and Algorithms
+Project Type: Web-based simulation and visualization
+Technology Stack: React, TypeScript, Vite, Leaflet, OpenStreetMap, OSRM
+
+## 1. Abstract
+
+This project is a real-time route optimization simulator that demonstrates core data structures and algorithms concepts in a practical traffic-routing context. The system builds a weighted graph from real map routes fetched from OSRM, then computes the optimal route using A* Search with a Haversine heuristic. While simulation is running, dynamic events such as roadblocks, traffic jams, and accidents modify edge costs and trigger rerouting from the vehicle's current position.
+
+## 2. Problem Statement
+
+Traditional shortest-path demonstrations are often static and disconnected from real road geometry. This project addresses that gap by:
+- Using real-world road alternatives from OSRM.
+- Modeling roads as a weighted graph.
+- Supporting live edge-weight updates and rerouting.
+
+The objective is to show how A* behaves in dynamic conditions rather than only on fixed graphs.
+
+## 3. Objectives
+
+- Build a weighted graph representation of real road routes.
+- Implement A* Search with an admissible heuristic.
+- Use an efficient priority queue (Min Binary Heap) for the open set.
+- Simulate motion along computed path.
+- Recompute path in real time after traffic events.
+- Visualize graph behavior, explored nodes, and route changes.
+
+## 4. Dataset and Map Scenarios
+
+The application uses live route geometries from the OSRM public routing API over OpenStreetMap data.
+
+Configured scenarios:
+- New Delhi: Connaught Place -> India Gate
+- Mumbai: Bandra Station -> Gateway of India
+- London: Trafalgar Square -> Tower Bridge
+- New York: Times Square -> Union Square
+- Paris: Eiffel Tower -> The Louvre
+
+Users can also place custom point A and point B directly on the map.
+
+## 5. Core DSA Concepts
+
+### 5.1 Graph Representation
+
+- Structure: weighted graph stored as adjacency list.
+- Node data: id, coordinates, route index.
+- Edge data: base weight, dynamic multiplier, cross-edge flag.
+- Space complexity: O(V + E).
+
+### 5.2 A* Search
+
+Pathfinding uses A* with evaluation:
+
+f(n) = g(n) + h(n)
+
+- g(n): accumulated route cost (including dynamic edge multipliers).
+- h(n): Haversine straight-line distance to destination.
+
+Blocked edges with multiplier Infinity are skipped.
+
+### 5.3 Heuristic (Haversine Distance)
+
+The heuristic is computed from latitude/longitude coordinates and remains admissible for road routing, helping A* explore fewer nodes than uninformed search.
+
+### 5.4 Priority Queue (Min Binary Heap)
+
+The open set is implemented with a Min Binary Heap.
+- Insert: O(log V)
+- Extract minimum: O(log V)
+- Supports efficient best-node expansion by lowest f(n)
+
+### 5.5 Dynamic Graph Weights
+
+The graph supports runtime edge updates via dynamic multipliers:
+- Normal edge: multiplier 1
+- Traffic: multiplier 3.5
+- Blocked road or blocked node edges: Infinity
+
+## 6. System Design and Workflow
+
+1. Fetch up to 3 alternative routes from OSRM between selected points.
+2. Build a graph:
+	 - Shared start and end nodes.
+	 - Sampled intermediate nodes per route.
+	 - Sequential route edges weighted by Haversine distance.
+3. Add cross-route edges when nodes from different routes are within 0.25 km.
+4. On Start, run A* from start to end and animate vehicle.
+5. On dynamic event, update graph weights and rerun A* from current node.
+
+## 7. Dynamic Event Behavior
+
+### Roadblock
+- Blocks the current edge in both directions (multiplier Infinity).
+- Immediately reroutes from current node.
+
+### Traffic Jam
+- Applies multiplier 3.5 to the next 6 edges ahead.
+- User can trigger route shift to reroute around congestion.
+
+### Accident
+- Blocks next 1-2 upcoming nodes completely by setting all incident edges to Infinity.
+- Auto-reroutes from current node.
+
+### Clear Obstacles
+- Resets all dynamic multipliers to 1.
+- Recomputes route from current position.
+
+## 8. UI and Visualization Features
+
+- Map rendering with Leaflet and OpenStreetMap tiles.
+- Alternative OSRM routes in dashed gray.
+- Current A* optimal path in blue.
+- Blocked segment overlay in red.
+- Traffic segments overlay in amber.
+- Vehicle marker animation along path.
+- A* explored nodes shown briefly after reroute.
+- Stats panel showing:
+	- Nodes explored
+	- Path length (km)
+	- Effective cost
+	- Computation time
+	- Graph node and edge count
+	- Simulation state
+
+## 9. Complexity Analysis
+
+Let V be number of graph nodes and E number of edges.
+
+### Graph construction
+- Node/edge insertion: approximately linear in sampled route points.
+- Cross-edge generation checks node pairs across routes: up to O(V^2) in worst case.
+
+### A* search
+- With heap operations, worst-case complexity is O((V + E) log V).
+- Space complexity is O(V) for gScore, cameFrom, visited, and open set.
+
+### Dynamic rerouting
+- Same as A* on updated graph, typically fast due to moderate graph size.
+
+## 10. Project Structure
+
+src/
+- algorithms/
+	- MinHeap.ts
+	- Graph.ts
+	- AStar.ts
+- components/
+	- MapView.tsx
+	- ControlPanel.tsx
+	- StatsPanel.tsx
+	- Toast.tsx
+- data/
+	- maps.ts
+- hooks/
+	- useSimulation.ts
+- types/
+	- index.ts
+- App.tsx
+- main.tsx
+
+Configuration:
+- package.json
+- tsconfig.json
+- vite.config.ts
+- tailwind.config.js
+
+## 11. Build and Run Instructions
+
+Prerequisites:
+- Node.js 18+
+- Internet connection (required for OSRM route fetch)
+
+Commands:
+1. npm install
+2. npm run dev
+3. Open http://localhost:5173
+
+For production build:
+1. npm run build
+2. npm run preview
+
+## 12. Learning Outcomes
+
+This project demonstrates practical application of:
+- Graph modeling for real-world problems
+- A* Search with heuristic design
+- Heap-based priority queues
+- Dynamic shortest-path recomputation
+- Interactive algorithm visualization in a web environment
+
+## 13. Limitations
+
+- Depends on availability and response time of public OSRM service.
+- Cross-edge generation can become expensive for very large sampled graphs.
+- Current simulator focuses on shortest cost and does not include turn penalties, lane-level constraints, or predictive traffic models.
+
+## 14. Future Enhancements
+
+- Add Dijkstra/Bellman-Ford mode for comparative analysis.
+- Cache fetched routes for offline replay/testing.
+- Add congestion prediction from historical data.
+- Introduce one-way constraints and turn restrictions.
+- Add benchmarking dashboard across algorithms and scenarios.
+
+## 15. Conclusion
+
+The Real-Time Route Optimization System successfully integrates theoretical DSA concepts with real map data and live event-driven behavior. It offers a clear educational demonstration of how A* and weighted graph structures operate in dynamic routing conditions, while maintaining an interactive and practical user experience.
